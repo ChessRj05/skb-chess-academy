@@ -1,0 +1,1211 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Trophy,
+  Search,
+  Award,
+  Users,
+  ExternalLink,
+  Clock,
+  Sparkles,
+  BookOpen,
+  Code,
+  X,
+  Crown,
+  Shield,
+  Copy,
+  Check,
+  Flame,
+  GraduationCap,
+  SlidersHorizontal,
+  FileText,
+  CalendarCheck,
+  Send,
+  RefreshCw
+} from 'lucide-react';
+
+// ============================================================================
+// ACADEMY TIER CONFIGURATION
+// ============================================================================
+
+const TIER_CONFIG = {
+  beginner: {
+    id: 'beginner',
+    label: 'Beginner (< 1000)',
+    shortLabel: 'Beginner',
+    targetRating: 1000,
+    minGames: 100,
+    description: 'Building core board vision, piece safety, basic checkmates, and tactical awareness.',
+    syllabus: [
+      'Checkmate patterns (Back-rank, Ladder, Queen + King)',
+      'Hanging pieces & 1-2 move tactical forks/pins',
+      'Opening principles: Center control, development & castling',
+      'Minimum 100 rapid games experience milestone'
+    ]
+  },
+  intermediate: {
+    id: 'intermediate',
+    label: 'Intermediate (< 1300)',
+    shortLabel: 'Intermediate',
+    targetRating: 1300,
+    minGames: 100,
+    description: 'Developing multi-move tactical calculation, structured openings, and fundamental endgames.',
+    syllabus: [
+      'Discovered attacks, skewers, deflection & removing the defender',
+      'King & Pawn endgames (Opposition & Square of the Pawn)',
+      'Structured opening repertoire against 1.e4 and 1.d4',
+      'Blunder-check routine before every move'
+    ]
+  },
+  advanced: {
+    id: 'advanced',
+    label: 'Advanced (< 1600)',
+    shortLabel: 'Advanced',
+    targetRating: 1600,
+    minGames: 100,
+    description: 'Mastering positional concepts, pawn structures, rook endgames, and tournament preparation.',
+    syllabus: [
+      'Pawn structures: Isolated Queen Pawn, Carlsbad & Maroczy Bind',
+      'Lucena & Philidor theoretical rook endgames',
+      'Candidate moves & deeper 3-4 ply calculation trees',
+      'FIDE tournament readiness & clock management'
+    ]
+  },
+  super_advanced: {
+    id: 'super_advanced',
+    label: 'Super Advanced (< 1900)',
+    shortLabel: 'Super Advanced',
+    targetRating: 2000,
+    minGames: 100,
+    description: 'Elite competitive squad targeting 2000+ Lichess and FIDE classical rating milestones.',
+    syllabus: [
+      'Dynamic sacrifices, prophylaxis & attacking the king',
+      'Complex minor piece & multi-rook endgames',
+      'Deep opening preparation & novelty analysis',
+      'Zero-tolerance tactical discipline (Nxe5 / Qxh5 vigilance!)'
+    ]
+  },
+  alumni: {
+    id: 'alumni',
+    label: 'SKB Alumni (Hall of Fame)',
+    shortLabel: 'SKB Alumni',
+    targetRating: null,
+    minGames: null,
+    description: 'Celebrating our FIDE-rated graduates and academy alumni competing on the national and international stage.',
+    syllabus: []
+  }
+};
+
+// ============================================================================
+// STUDENT ROSTER DATA (Synced with SKB Rating List)
+// ============================================================================
+
+const STUDENTS_DATA = [
+  // BEGINNER (< 1000)
+  { id: 'beg-1', tier: 'beginner', rank: 1, name: 'Kimaya', rating: 989, username: 'Kimayachess', games: 208, status: 'Need 11 more rating', feedbackUrl: 'https://docs.google.com/document/d/1E9p0JmT9b-5Rm4u4TEtHPbAV0JFtzBxa1Htn7RSR8kQ/edit' },
+  { id: 'beg-2', tier: 'beginner', rank: 2, name: 'Angela', rating: 824, username: 'ang_chess', games: 46, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1A98NEw0hEM6NkmWyTDhRXVFLAEFwnyec6T3x_isi2GE/edit' },
+  { id: 'beg-3', tier: 'beginner', rank: 3, name: 'Aadya', rating: 880, username: 'Aadraw24', games: 7, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/16veYBRxh1-ZjZxzWtbuSkrWvk8UukP2fv-hL-YCEJ5s/edit' },
+  { id: 'beg-4', tier: 'beginner', rank: 4, name: 'Arisha', rating: 860, username: 'Arisha1807', games: 216, status: 'Need 140 more rating', feedbackUrl: 'https://docs.google.com/document/d/1eLFc2stxP-LLTQ51IUfBq1cJBmd88MMNfLecsd2Xma0/edit' },
+  { id: 'beg-5', tier: 'beginner', rank: 5, name: 'Sidhant', rating: 933, username: 'Sidhant1911', games: 286, status: 'Need 67 more rating', feedbackUrl: 'https://docs.google.com/document/d/1mZy9YeBslC5OOidu-yFQAbGO-VSW5CXuVRMVeVH_yWA/edit' },
+  { id: 'beg-6', tier: 'beginner', rank: 6, name: 'Arnav', rating: 915, username: 'arnie143', games: 86, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1aCQ2Rfcmeqvri3lSLim699goeveciUBPzOtRBMbvAJQ/edit' },
+  { id: 'beg-7', tier: 'beginner', rank: 7, name: 'Aaron', rating: 920, username: 'aliendragon123', games: 177, status: 'Need 80 more rating', feedbackUrl: 'https://docs.google.com/document/d/1qt9FezSlyScy83r82dcNETF48bxujUPnEAOYF0oygGs/edit' },
+  { id: 'beg-8', tier: 'beginner', rank: 8, name: 'Kabir', rating: 863, username: 'KABIR_THATI', games: 311, status: 'Need 137 more rating', feedbackUrl: 'https://docs.google.com/document/d/1XYBCHdS1dVo_5jR7z7ZZB6R3pZIMSzYUE0iJfDm2e1s/edit' },
+  { id: 'beg-9', tier: 'beginner', rank: 9, name: 'Avyukt', rating: 854, username: 'avyukt-080918', games: 273, status: 'Need 146 more rating', feedbackUrl: 'https://docs.google.com/document/d/1mMBpa2nZEPwtS2yuBmXu43j1HirYES9JbgZ8H-FJ0dk/edit' },
+  { id: 'beg-10', tier: 'beginner', rank: 10, name: 'Krish', rating: 900, username: 'Krishdivya', games: 404, status: 'Need 100 more rating', feedbackUrl: 'https://docs.google.com/document/d/1BQKCgBWAoD9nzuNBbO_0kCyMRrJuEpTenxkZ0svoij4/edit' },
+  { id: 'beg-11', tier: 'beginner', rank: 11, name: 'Avyukt Teltia', rating: 886, username: 'avyukt202', games: 189, status: 'Need 114 more rating', feedbackUrl: 'https://docs.google.com/document/d/14WifIm9R0EhtPqPwSTBoLKnJbL4vCUJT5iIrYM5ibbA/edit' },
+  { id: 'beg-12', tier: 'beginner', rank: 12, name: 'Eydis', rating: 835, username: 'Eydis22', games: 662, status: 'Need 165 more rating', feedbackUrl: 'https://docs.google.com/document/d/1nBnwvmXJiYqK7o8jkaVXuJik0Nke4Y7zp0G_6a4QY5A/edit' },
+  { id: 'beg-13', tier: 'beginner', rank: 13, name: 'Tanushree', rating: 813, username: 'Tanu_679', games: 47, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1CfE4MuWhxE3QmTedMbQ6rRwhTmX1NpZxPI9O3Rns3fs/edit' },
+  { id: 'beg-14', tier: 'beginner', rank: 14, name: 'Aadhya', rating: 808, username: 'imaadhya', games: 93, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1zUfVvYCwuNpT5d1NYWPR_TIRjLSJpI_R0g8VJ2txs14/edit' },
+  { id: 'beg-15', tier: 'beginner', rank: 15, name: 'Viaan', rating: 788, username: 'viaan180116', games: 351, status: 'Need 212 more rating', feedbackUrl: 'https://docs.google.com/document/d/18lVaLgEakN-TwEHREy-cc_JDWz9BeVso19Q1t0iHxMc/edit' },
+  { id: 'beg-16', tier: 'beginner', rank: 16, name: 'Paul', rating: 755, username: 'hairdryer_a340', games: 587, status: 'Need 245 more rating', feedbackUrl: 'https://docs.google.com/document/d/1-Qdz1-PpYr0ijxmTIKafsl09qfSGXIzJClyijXHWkWg/edit' },
+
+  // INTERMEDIATE (< 1300)
+  { id: 'int-1', tier: 'intermediate', rank: 1, name: 'Jayden', rating: 1259, username: 'Jayden162015', games: 111, status: 'Need 41 more rating', feedbackUrl: 'https://docs.google.com/document/d/1C4YvLC-vy4Xts9k34gFikv0WgciA-gtbBm5Ed6G8wG4/edit' },
+  { id: 'int-2', tier: 'intermediate', rank: 2, name: 'Devpratap', rating: 1253, username: 'Devpratapsingh', games: 15, status: 'Need rating & more games', feedbackUrl: null },
+  { id: 'int-3', tier: 'intermediate', rank: 3, name: 'Advik Teltia', rating: 1253, username: 'advik202', games: 837, status: 'Need 47 more rating', feedbackUrl: 'https://docs.google.com/document/d/1BSPTPBaXEhXVdT1QkWKrAkA6PvQaz-oOZXPcnttVmjo/edit' },
+  { id: 'int-4', tier: 'intermediate', rank: 4, name: 'Arian', rating: 1312, username: 'honoredone407', games: 201, status: 'Promote!', feedbackUrl: 'https://docs.google.com/document/d/1zYB1SQifKc5mjRd4npZn_NQ7hA-agBGU_VwTeDpWNGM/edit' },
+  { id: 'int-5', tier: 'intermediate', rank: 5, name: 'Padmasri', rating: 1234, username: 'Padmasri_S2010', games: 95, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/14dBtnB2KdWOfHSB5lFjScMLpY22ZqZWK07cRQkyk2v0/edit' },
+  { id: 'int-6', tier: 'intermediate', rank: 6, name: 'Vidhaan', rating: 1308, username: 'vidhaankedia5', games: 264, status: 'Promote!', feedbackUrl: 'https://docs.google.com/document/d/1G5UxcjdljHI_6zN0xX5Y3qFSBWxP4LTp_5RMquzKWIY/edit' },
+  { id: 'int-7', tier: 'intermediate', rank: 7, name: 'Kashyap', rating: 1252, username: 'Kashyapmenon', games: 540, status: 'Need 48 more rating', feedbackUrl: 'https://docs.google.com/document/d/14ZYvhiRe98G4p0BzYor9PMsI2QUR5Mu6m-_aCJz7UNg/edit' },
+  { id: 'int-8', tier: 'intermediate', rank: 8, name: 'Trish', rating: 1220, username: 'trish3006', games: 782, status: 'Need 80 more rating', feedbackUrl: 'https://docs.google.com/document/d/1E7E1OWZRrrlLHHLnw6eGypc2tn2DKY5n-ewZxAIPC28/edit' },
+  { id: 'int-9', tier: 'intermediate', rank: 9, name: 'Ahik', rating: 1173, username: 'Ahikaksh', games: 93, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1PjHtzP27bV91UTGdGYb-m_S6Rxg30QyX7M161svVGW4/edit' },
+  { id: 'int-10', tier: 'intermediate', rank: 10, name: 'Daksha', rating: 1131, username: 'Daks2701', games: 231, status: 'Need 169 more rating', feedbackUrl: 'https://docs.google.com/document/d/1tYsbi9Z1jJMZh1VFaKW2u-Gz22En1D1uDGG-OXP0UKk/edit' },
+  { id: 'int-11', tier: 'intermediate', rank: 11, name: 'Zach', rating: 1161, username: 'Zachtony_2025', games: 432, status: 'Need 139 more rating', feedbackUrl: 'https://docs.google.com/document/d/1baS9c1K7_zxiAo1gW0z9J6qlQlGqxdSTr5e-uE7xP_U/edit' },
+  { id: 'int-12', tier: 'intermediate', rank: 12, name: 'Akshata', rating: 1141, username: 'chesspanda67', games: 66, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1k9hfZITB-kJxNVbbzKiCulkS4S6zNmzF7Zr_mW3JAy4/edit' },
+  { id: 'int-13', tier: 'intermediate', rank: 13, name: 'Sanjay', rating: 1169, username: 'SanjayistheGOAT', games: 35, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1CjAO9Hq2aYLfMrjYo2xkmevrIxQYUt54dGgAFviztT8/edit' },
+  { id: 'int-14', tier: 'intermediate', rank: 14, name: 'Vyom', rating: 1155, username: 'VSD100', games: 263, status: 'Need 145 more rating', feedbackUrl: 'https://docs.google.com/document/d/1hEQhevLRdjb4gCIS_J1IXwnQzGoxxYqMldnoI1yVoKk/edit' },
+  { id: 'int-15', tier: 'intermediate', rank: 15, name: 'Abhyuday', rating: 1114, username: 'risingplayer99', games: 177, status: 'Need 186 more rating', feedbackUrl: 'https://docs.google.com/document/d/1iPLab9CmrhK8uY2bBl2zKap9Enyup7Z2L5rE69HxJos/edit' },
+  { id: 'int-16', tier: 'intermediate', rank: 16, name: 'Evan', rating: 1042, username: 'Evangeorge12', games: 78, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/18hHt5ertBt-re7C7k-A--eto8gSXjgqNahAp_xZuqR8/edit' },
+
+  // ADVANCED (< 1600)
+  { id: 'adv-1', tier: 'advanced', rank: 1, name: 'Aryan Jain', rating: 1525, username: 'aryanjainisverygood', games: 811, status: 'Need 75 more rating', feedbackUrl: 'https://docs.google.com/document/d/1wihZU7-YShNvxg_GGfKmaU8n1r2pKovoOby5XHDrxdI/edit' },
+  { id: 'adv-2', tier: 'advanced', rank: 2, name: 'Rudra', rating: 1589, username: 'rudraquant', games: 592, status: 'Need 11 more rating', feedbackUrl: 'https://docs.google.com/document/d/1FkB2tQtYHy8nZhZEUfO2l6IBPyy5vyDpiEZ_d6yWGDw/edit' },
+  { id: 'adv-3', tier: 'advanced', rank: 3, name: 'Abhijnan', fide: 1463, rating: 1531, username: 'imeeshan2016', games: 288, status: 'Need 69 more rating', feedbackUrl: 'https://docs.google.com/document/d/1lF68BycthCHZbj9oEAgVQIgNARyuVZNrOwIKH1VGLMI/edit' },
+  { id: 'adv-4', tier: 'advanced', rank: 4, name: 'Bhadra', rating: 1554, username: 'Bhadra_Arya', games: 113, status: 'Need 46 more rating', feedbackUrl: 'https://docs.google.com/document/d/1yfDpGRWuoOdsebQi1V81XiA3tRmsyo7I81rf-cTaVEU/edit' },
+  { id: 'adv-5', tier: 'advanced', rank: 5, name: 'Devadath', rating: 1438, username: 'Devadath04', games: 356, status: 'Need 162 more rating', feedbackUrl: 'https://docs.google.com/document/d/1TRLqVR8uhAFtgNxmQ6XhXGBzkeuJGS8VEihRsPORRQ0/edit' },
+  { id: 'adv-6', tier: 'advanced', rank: 6, name: 'Samprit', rating: 1464, username: 'SampritSujith2008', games: 109, status: 'Need 136 more rating', feedbackUrl: 'https://docs.google.com/document/d/1Z6LpYQNaveBBoBDzV3-bMbdpJEJPxqN1Wl_A9XC-8kg/edit' },
+  { id: 'adv-7', tier: 'advanced', rank: 7, name: 'Amit', rating: 1530, username: 'AHembrom', games: 968, status: 'Need 70 more rating', feedbackUrl: null },
+  { id: 'adv-8', tier: 'advanced', rank: 8, name: 'Vihaan Giridhar', rating: 1436, username: 'vihaangiridhar0712', games: 68, status: 'Need rating & more games', feedbackUrl: 'https://docs.google.com/document/d/1_XgafLU4Z1czPg0fpNfmblnC6ew2eefphZGxfUJF1qA/edit' },
+  { id: 'adv-9', tier: 'advanced', rank: 9, name: 'Jeyashnav', rating: 1399, username: 'a-change-reborn', games: 122, status: 'Need 201 more rating', feedbackUrl: 'https://docs.google.com/document/d/1XbxWxODG0Qk_10r7YccZYULQM-ZNfNd3Pvycs9Aw53Y/edit' },
+  { id: 'adv-10', tier: 'advanced', rank: 10, name: 'Saksham', rating: 1377, username: 'sakshamA1219', games: 211, status: 'Need 223 more rating', feedbackUrl: 'https://docs.google.com/document/d/1d1_9X-7ViWlfGev1aJDgB3NXNFUaWpRphd7XjJoFdFA/edit' },
+  { id: 'adv-11', tier: 'advanced', rank: 11, name: 'Karthik Kornu', rating: 1402, username: 'karthik2016', games: 337, status: 'Need 198 more rating', feedbackUrl: 'https://docs.google.com/document/d/1x6MgxiM8GJWAaru_pByq3vCV4IFy4qAbpl8ChJTrCy8/edit' },
+  { id: 'adv-12', tier: 'advanced', rank: 12, name: 'Sarayu', rating: 1462, username: 'MyEarth', games: 627, status: 'Need 138 more rating', feedbackUrl: 'https://docs.google.com/document/d/1_Jz1yTb4jNKFgYh6VkooRxdR__YOVIZy8GsSh0fFmqo/edit' },
+  { id: 'adv-13', tier: 'advanced', rank: 13, name: 'Mahesh', rating: 1294, username: 'chessbegin_123', games: 2037, status: 'Need 306 more rating', feedbackUrl: null },
+  { id: 'adv-14', tier: 'advanced', rank: 14, name: 'George', rating: 1323, username: 'vakkugeorge', games: 245, status: 'Need 277 more rating', feedbackUrl: 'https://docs.google.com/document/d/1x9ea1_2L4ZzgoPI25nuQHC1vXZftNl9KCpd4dfaYyCU/edit' },
+  { id: 'adv-15', tier: 'advanced', rank: 15, name: 'Agastya', rating: 1316, username: 'agastyagopalika', games: 357, status: 'Need 284 more rating', feedbackUrl: 'https://docs.google.com/document/d/1VAYHe1SRY_UMTrokagGhWtjc-rB4tgcVQwECGHdHi6c/edit' },
+  { id: 'adv-16', tier: 'advanced', rank: 16, name: 'Paridhi', rating: 1278, username: 'pari2519', games: 388, status: 'Need 322 more rating', feedbackUrl: 'https://docs.google.com/document/d/10_cKWFFAy9OkTR-BoMKqX2yyCa9bPypT5yuny2bdMBE/edit' },
+
+  // SUPER ADVANCED (< 1900 -> Target 2000)
+  { id: 'sadv-1', tier: 'super_advanced', rank: 1, name: 'Somdev', fide: 1515, rating: 1827, username: 'Somdev_narayan', games: 310, status: 'Need 173 more rating', feedbackUrl: 'https://docs.google.com/document/d/1_49XbKb16yd3ogLv6i_kgg6J8aGSxxSokYmKN5fupaM/edit' },
+  { id: 'sadv-2', tier: 'super_advanced', rank: 2, name: 'Stello', rating: 1748, username: 'Stello18', games: 887, status: 'Need 252 more rating', feedbackUrl: 'https://docs.google.com/document/d/1PLSb8X_ioZpk0eMcwR05wBLC4KhaDSQOHk-LPWIe2JQ/edit' },
+  { id: 'sadv-3', tier: 'super_advanced', rank: 3, name: 'Thavan', rating: 1654, username: 'THAVANTHEONE', games: 1292, status: 'Need 346 more rating', pledge: 'I will not miss Nxe5 (Qxh5) tactic ever', feedbackUrl: 'https://docs.google.com/document/d/1PPMQv7hwtqE4n5QEIBq0vkyP2jTWFkSifbSij7TXwZk/edit' },
+  { id: 'sadv-4', tier: 'super_advanced', rank: 4, name: 'Azad', fide: 1510, rating: 1634, username: 'Azad_17', games: 195, status: 'Need 366 more rating', feedbackUrl: 'https://docs.google.com/document/d/1TBOEWY-OxnwkiXTYAFv3jbIPvoUBW2_bS8b2vdTnc3Q/edit' },
+  { id: 'sadv-5', tier: 'super_advanced', rank: 5, name: 'Udyat', fide: 1514, rating: 1591, username: 'udyatmisra', games: 1071, status: 'Need 409 more rating', feedbackUrl: 'https://docs.google.com/document/d/14bDfoWMak_hHP2xEdcRF2kHjHMEnjARuMXw7pmY0OYU/edit' },
+  { id: 'sadv-6', tier: 'super_advanced', rank: 6, name: 'Hitansh', fide: 1405, rating: 1546, username: 'hitanshn9', games: 184, status: 'Need 454 more rating', feedbackUrl: 'https://docs.google.com/document/d/1Lm-A0EO-Zl4pSqMWHOlZSU10u53aC8Rz0TQFKkU2pSs/edit' }
+];
+
+// FIDE-RATED SKB ALUMNI HALL OF FAME
+const FIDE_ALUMNI = [
+  { rank: 1, name: 'Aaditya Ranjan Sahu', fide: 1784 },
+  { rank: 2, name: 'Ansh Kayan', fide: 1651 },
+  { rank: 3, name: 'Samarth Ranjan Sahu', fide: 1633 },
+  { rank: 4, name: 'Ahaan Naman Mehta', fide: 1616 },
+  { rank: 5, name: 'Vishnu Chezhain', fide: 1529 },
+  { rank: 6, name: 'Ushnish Pan', fide: 1520 },
+  { rank: 7, name: 'Paul Tharakan', fide: 1503 },
+  { rank: 8, name: 'Prayan Pant', fide: 1491 },
+  { rank: 9, name: 'Samartha D S', fide: 1486 },
+  { rank: 10, name: 'Sidharth Suryan', fide: 1447 },
+  { rank: 11, name: 'Reyan Rohit Nair', fide: 1425 },
+  { rank: 12, name: 'Athan Joshi', fide: 1423 },
+  { rank: 13, name: 'Vaishnavi C M', fide: 1408 }
+];
+
+// Complete Merged Google Apps Script (Keeps your existing Lichess sync + adds Web App API)
+const APPS_SCRIPT_CODE = `// 1. KEEP YOUR EXISTING LICHESS TOKEN & SYNC FUNCTIONS
+var LICHESS_TOKEN = "YOUR_LICHESS_TOKEN_HERE";
+
+function updateAllSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  fetchSheet(ss.getSheetByName("Beg"),   1000);
+  fetchSheet(ss.getSheetByName("Int"),   1300);
+  fetchSheet(ss.getSheetByName("Adv"),   1600);
+  fetchSheet(ss.getSheetByName("S Adv"), 2000);
+  SpreadsheetApp.getUi().alert("✅ Done!");
+}
+
+function fetchSheet(sheet, threshold) {
+  if (!sheet) return;
+  const lastRow = sheet.getLastRow();
+  const MIN_GAMES = 100;
+
+  const usernames = [];
+  for (let row = 3; row <= lastRow; row++) {
+    const u = sheet.getRange(row, 4).getValue();
+    if (u && u.toString().trim().length > 1) usernames.push(u.toString().trim());
+  }
+
+  if (usernames.length === 0) return;
+
+  const response = UrlFetchApp.fetch("https://lichess.org/api/users", {
+    method: "post",
+    payload: usernames.join(","),
+    headers: {
+      "Content-Type": "text/plain",
+      "Authorization": "Bearer " + LICHESS_TOKEN
+    },
+    muteHttpExceptions: true
+  });
+
+  if (response.getResponseCode() !== 200) {
+    Logger.log("Failed: " + response.getResponseCode() + " " + response.getContentText());
+    return;
+  }
+
+  const users = JSON.parse(response.getContentText());
+  const map = {};
+  users.forEach(u => map[u.username.toLowerCase()] = u);
+
+  for (let row = 3; row <= lastRow; row++) {
+    const username = sheet.getRange(row, 4).getValue();
+    if (!username || username.toString().trim().length < 2) continue;
+
+    const user = map[username.toString().trim().toLowerCase()];
+
+    if (!user) {
+      sheet.getRange(row, 3).setValue(0);
+      sheet.getRange(row, 5).setValue(0);
+      sheet.getRange(row, 6).setValue("❌ User not found");
+      sheet.getRange(row, 6).setBackground("#f4cccc");
+      sheet.getRange(row, 6).setFontColor("#cc0000");
+      continue;
+    }
+
+    const rating = user.perfs?.rapid?.rating ?? 0;
+    const games  = user.perfs?.rapid?.games  ?? 0;
+
+    sheet.getRange(row, 3).setValue(rating);
+    sheet.getRange(row, 3).setNumberFormat("0");
+    sheet.getRange(row, 5).setValue(games);
+
+    let status, bg, fg;
+    if (rating >= threshold && games >= MIN_GAMES) {
+      status = "✅ Promote!"; bg = "#c6efce"; fg = "#276221";
+    } else if (rating >= threshold && games < MIN_GAMES) {
+      status = \`⏳ Need \${MIN_GAMES - games} more games\`; bg = "#fff2cc"; fg = "#7d6608";
+    } else if (rating < threshold && games >= MIN_GAMES) {
+      status = \`⏳ Need \${threshold - rating} more rating\`; bg = "#fff2cc"; fg = "#7d6608";
+    } else {
+      status = "⏳ Need rating & more games"; bg = "#fff2cc"; fg = "#7d6608";
+    }
+
+    sheet.getRange(row, 6).setValue(status);
+    sheet.getRange(row, 6).setBackground(bg);
+    sheet.getRange(row, 6).setFontColor(fg);
+  }
+}
+
+// 2. NEW: SERVES LIVE DATA TO YOUR SKB WEBSITE (All 78+ Beginners, Int, Adv, S Adv, Alumni)
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tierMap = {
+    'Beg': 'beginner',
+    'Int': 'intermediate',
+    'Adv': 'advanced',
+    'S Adv': 'super_advanced'
+  };
+
+  const students = [];
+  Object.keys(tierMap).forEach(tabName => {
+    const sheet = ss.getSheetByName(tabName);
+    if (!sheet) return;
+    const rows = sheet.getDataRange().getValues();
+    rows.slice(2).forEach((row, idx) => {
+      const rawName = (row[1] || '').toString().trim();
+      const username = (row[3] || '').toString().trim();
+      if (!rawName || !username) return;
+
+      // Extract optional FIDE rating if written in Name (e.g., "Somdev FIDE 1515")
+      const fideMatch = rawName.match(/FIDE\\s*(\\d+)/i);
+      const cleanName = rawName.replace(/FIDE\\s*\\d+/i, '').trim();
+
+      students.push({
+        id: tierMap[tabName] + '-' + (idx + 1),
+        tier: tierMap[tabName],
+        rank: Number(row[0]) || (idx + 1),
+        name: cleanName,
+        fide: fideMatch ? Number(fideMatch[1]) : null,
+        rating: Number(row[2]) || 0,
+        username: username,
+        games: Number(row[4]) || 0,
+        status: (row[5] || '').toString().trim(),
+        feedbackUrl: row[6] && row[6].toString().startsWith('http') ? row[6].toString().trim() : null
+      });
+    });
+  });
+
+  // Also read FIDE-rated SKB Alumni (Columns A, B, C starting row 4)
+  const alumniSheet = ss.getSheetByName('Alumni');
+  const alumni = [];
+  if (alumniSheet) {
+    const aRows = alumniSheet.getDataRange().getValues();
+    aRows.slice(3).forEach((row, idx) => {
+      if (row[1] && row[2]) {
+        alumni.push({
+          rank: Number(row[0]) || (idx + 1),
+          name: row[1].toString().trim(),
+          fide: Number(row[2]) || 0
+        });
+      }
+    });
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ updatedAt: new Date(), students, alumni }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// 3. NEW: STORES "BOOK A TRIAL" ENQUIRIES INTO A "Trial Enquiries" TAB
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('Trial Enquiries');
+  if (!sheet) {
+    sheet = ss.insertSheet('Trial Enquiries');
+    sheet.appendRow(['Timestamp', 'Student Name', 'Age', 'Level', 'Lichess Handle', 'Parent Phone']);
+  }
+
+  const data = JSON.parse(e.postData.contents);
+  sheet.appendRow([
+    new Date(),
+    data.studentName || '',
+    data.age || '',
+    data.level || '',
+    data.lichessHandle || '',
+    data.phone || ''
+  ]);
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'success' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+// Live Google Apps Script Web App URL for SKB Chess Academy
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHr6fkoRUKTc0SQBsqOz7LFBfb36Bi2fZsrDoCsg1Ke4fKCXNy6RNkSB-EdMZ396PI/exec';
+
+// ============================================================================
+// MAIN APPLICATION COMPONENT
+// ============================================================================
+
+export default function App() {
+  const [studentsList, setStudentsList] = useState(STUDENTS_DATA);
+  const [alumniList, setAlumniList] = useState(FIDE_ALUMNI);
+  const [isSyncingLive, setIsSyncingLive] = useState(false);
+  const [isLiveConnected, setIsLiveConnected] = useState(false);
+
+  const [activeTab, setActiveTab] = useState('beginner');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showAllInTier, setShowAllInTier] = useState(false);
+  const [showScriptModal, setShowScriptModal] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
+  const [showTrialModal, setShowTrialModal] = useState(false);
+  const [trialSubmitted, setTrialSubmitted] = useState(false);
+  const [isSubmittingTrial, setIsSubmittingTrial] = useState(false);
+  const [trialForm, setTrialForm] = useState({
+    studentName: '',
+    age: '',
+    level: 'Beginner (< 1000)',
+    lichessHandle: '',
+    phone: ''
+  });
+
+  // Automatically load live Google Sheet data when GOOGLE_SCRIPT_URL is configured
+  useEffect(() => {
+    if (!GOOGLE_SCRIPT_URL) return;
+    setIsSyncingLive(true);
+    fetch(GOOGLE_SCRIPT_URL)
+      .then((res) => res.json())
+      .then((payload) => {
+        if (Array.isArray(payload.students) && payload.students.length > 0) {
+          setStudentsList(payload.students);
+          setIsLiveConnected(true);
+        }
+        if (Array.isArray(payload.alumni) && payload.alumni.length > 0) {
+          setAlumniList(payload.alumni);
+        }
+      })
+      .catch(() => {
+        // Fallback smoothly to bundled roster if offline
+      })
+      .finally(() => setIsSyncingLive(false));
+  }, []);
+
+  // Calculate progress percentage and promotion status metadata
+  const getStudentProgress = (student) => {
+    const tierInfo = TIER_CONFIG[student.tier];
+    const target = tierInfo?.targetRating || 2000;
+    const baseFloor =
+      student.tier === 'beginner'
+        ? 600
+        : student.tier === 'intermediate'
+        ? 950
+        : student.tier === 'advanced'
+        ? 1200
+        : 1500;
+
+    const isReadyToPromote = student.status.toLowerCase().includes('promote');
+    const needsGames = student.games < 100;
+    const ratingDiff = Math.max(0, target - student.rating);
+
+    let pct = Math.min(
+      100,
+      Math.max(8, Math.round(((student.rating - baseFloor) / (target - baseFloor)) * 100))
+    );
+    if (isReadyToPromote) pct = 100;
+
+    return {
+      target,
+      pct,
+      isReadyToPromote,
+      needsGames,
+      ratingDiff
+    };
+  };
+
+  // Global filtering across all tiers when search or quick filters are active
+  // Global filtering across all tiers when search is active
+  const isGlobalFiltering = searchQuery.trim() !== '';
+
+  const tierStudents = useMemo(() => {
+    return studentsList.filter((student) => {
+      if (!isGlobalFiltering && student.tier !== activeTab) return false;
+
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.toLowerCase();
+        const matchName = student.name.toLowerCase().includes(q);
+        const matchUser = student.username.toLowerCase().includes(q);
+        if (!matchName && !matchUser) return false;
+      }
+
+      return true;
+    });
+  }, [studentsList, activeTab, searchQuery, isGlobalFiltering]);
+
+  const displayedStudents = useMemo(() => {
+    if (isGlobalFiltering || showAllInTier) return tierStudents;
+    return tierStudents.slice(0, 5);
+  }, [tierStudents, isGlobalFiltering, showAllInTier]);
+
+  const displayedAlumni = useMemo(() => {
+    const list =
+      searchQuery.trim() === ''
+        ? alumniList
+        : alumniList.filter((a) => a.name.toLowerCase().includes(searchQuery.toLowerCase()));
+    return isGlobalFiltering || showAllInTier ? list : list.slice(0, 5);
+  }, [alumniList, searchQuery, isGlobalFiltering, showAllInTier]);
+
+  const promotionReadyStudents = useMemo(() => {
+    return studentsList.filter((s) => s.status.toLowerCase().includes('promote'));
+  }, [studentsList]);
+
+  const handleTrialSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmittingTrial(true);
+    try {
+      if (GOOGLE_SCRIPT_URL) {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(trialForm)
+        });
+      }
+      setTrialSubmitted(true);
+    } catch (err) {
+      setTrialSubmitted(true);
+    } finally {
+      setIsSubmittingTrial(false);
+    }
+  };
+
+  const getWhatsAppShareUrl = () => {
+    const message = `Hi Coach Shibin! I'd like to book a free chess trial class at SKB Chess Academy.\n\nStudent: ${trialForm.studentName}\nAge: ${trialForm.age}\nLevel: ${trialForm.level}\nLichess: ${trialForm.lichessHandle || 'N/A'}\nPhone: ${trialForm.phone}`;
+    return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  };
+
+  const handleCopyScript = () => {
+    navigator.clipboard.writeText(APPS_SCRIPT_CODE);
+    setCopiedScript(true);
+    setTimeout(() => setCopiedScript(false), 2500);
+  };
+
+  const currentTierMeta = TIER_CONFIG[activeTab];
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col">
+      {/* Top Gold & Emerald Accent Bar */}
+      <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-amber-400 to-emerald-600" />
+
+      {/* ===================================================================== */}
+      {/* HEADER & ACADEMY OVERVIEW                                             */}
+      {/* ===================================================================== */}
+      <header className="border-b border-slate-800/70 bg-gradient-to-b from-slate-900 to-slate-950">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-7 pb-7">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              {/* Minimalist SKB Chess Academy Knight & Crown Emblem */}
+              <div className="w-14 h-14 rounded-2xl bg-[#182232] border border-amber-400/35 p-1.5 shadow-lg shadow-slate-950/80 flex items-center justify-center shrink-0">
+                <svg
+                  viewBox="0 0 100 100"
+                  className="w-full h-full"
+                  aria-label="SKB Chess Academy Logo"
+                >
+                  <path
+                    d="M32 54 L26 42 L48 20 L54 26"
+                    fill="none"
+                    stroke="#E5C158"
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M44 82 L72 82 L72 75 L64 70 C64 59 58 52 57 46 L68 49 L76 43 L66 30 L64 22 L56 26 C47 26 39 34 38 45 L38 56 L45 64 L44 75 Z"
+                    fill="#169859"
+                    stroke="#E5C158"
+                    strokeWidth="3.5"
+                    strokeLinejoin="round"
+                  />
+                  <polygon points="62,33 66,35 63,37" fill="#182232" />
+                  <path
+                    d="M20 50 L25 71 L51 71 L56 50 L44 59 L38 46 L32 59 Z"
+                    fill="#182232"
+                    stroke="#182232"
+                    strokeWidth="4"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M21 51 L26 70 L50 70 L55 51 L44 59 L38 47 L32 59 Z"
+                    fill="#169859"
+                    stroke="#E5C158"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                  />
+                  <line x1="25" y1="75" x2="51" y2="75" stroke="#E5C158" strokeWidth="3.5" strokeLinecap="round" />
+                  <line x1="25" y1="81" x2="72" y2="81" stroke="#E5C158" strokeWidth="4" strokeLinecap="round" />
+                  <path
+                    d="M79 56 L81 61 L86 63 L81 65 L79 70 L77 65 L72 63 L77 61 Z"
+                    fill="#E5C158"
+                  />
+                </svg>
+              </div>
+
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  <span className="text-white">SKB</span>{' '}
+                  <span className="text-amber-300 font-bold">Chess Academy</span>
+                </h1>
+                <p className="text-sm text-slate-400 mt-0.5">
+                  Top 5 Division Leaders, Promotion Progress &amp; Coach Feedback
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 self-start sm:self-auto">
+              <button
+                onClick={() => {
+                  setTrialSubmitted(false);
+                  setShowTrialModal(true);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md shadow-amber-500/15 transition"
+              >
+                <CalendarCheck className="w-4 h-4" />
+                <span>Book a Trial</span>
+              </button>
+
+              <button
+                onClick={() => setShowScriptModal(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-800 hover:border-emerald-500/40 transition"
+              >
+                {isSyncingLive ? (
+                  <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin" />
+                ) : (
+                  <Code className="w-4 h-4 text-emerald-400" />
+                )}
+                <span>{isLiveConnected ? 'Live Sheet Synced' : 'Sync Sheet'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* ===================================================================== */}
+      {/* MAIN CONTENT                                                          */}
+      {/* ===================================================================== */}
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1">
+        {/* Hall of Promotions & Celebration Banner */}
+        {promotionReadyStudents.length > 0 && (
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950/90 via-slate-900 to-amber-950/45 border border-amber-400/45 px-5 py-4 shadow-lg shadow-emerald-950/30">
+            {/* Decorative Confetti Accents */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              <span className="absolute top-2 left-12 w-2 h-2 rounded-full bg-amber-400/70 animate-ping" />
+              <span className="absolute bottom-2.5 left-1/3 w-1.5 h-1.5 rotate-45 bg-emerald-400/80" />
+              <span className="absolute top-3 right-1/4 w-2 h-1 rotate-12 bg-amber-300/75 rounded-sm" />
+              <span className="absolute bottom-3 right-14 w-2 h-2 rounded-full bg-emerald-300/60 animate-pulse" />
+            </div>
+
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-emerald-500 p-0.5 shrink-0 shadow-md shadow-amber-500/20">
+                  <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center">
+                    <Trophy className="w-5 h-5 text-amber-300" />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                      Hall of Promotions
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
+                      Intermediate &rarr; Advanced
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-200 mt-1">
+                    🎉 Celebration Spotlight:{' '}
+                    {promotionReadyStudents.map((s, idx) => (
+                      <React.Fragment key={s.id}>
+                        <button
+                          onClick={() => {
+                            setActiveTab(s.tier);
+                            setSearchQuery(s.name);
+                          }}
+                          className="font-extrabold text-amber-300 underline decoration-amber-400/60 hover:text-white transition"
+                        >
+                          {s.name} ({s.rating})
+                        </button>
+                        {idx < promotionReadyStudents.length - 1 ? ' & ' : ''}
+                      </React.Fragment>
+                    ))}{' '}
+                    crossed <strong className="text-white">1300+</strong> and earned promotion!
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  setActiveTab('intermediate');
+                  setSearchQuery('');
+                  setShowAllInTier(true);
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 whitespace-nowrap self-start sm:self-center transition"
+              >
+                Celebrate Batch &rarr;
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Tier Navigation Pills + Compact Search */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <nav aria-label="Academy Tiers" className="flex items-center gap-2 overflow-x-auto pb-1">
+            {Object.values(TIER_CONFIG).map((tier) => {
+              const isActive = !isGlobalFiltering && activeTab === tier.id;
+
+              return (
+                <button
+                  key={tier.id}
+                  onClick={() => {
+                    setActiveTab(tier.id);
+                    setSearchQuery('');
+                    setShowAllInTier(false);
+                  }}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 border ${
+                    isActive
+                      ? tier.id === 'alumni'
+                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-500/15'
+                        : 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/15'
+                      : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  {tier.id === 'alumni' ? (
+                    <GraduationCap className="w-4 h-4" />
+                  ) : (
+                    <Trophy className="w-3.5 h-3.5" />
+                  )}
+                  <span>{tier.shortLabel}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Compact Search Input */}
+          <div className="relative w-full lg:w-72 shrink-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Find any student..."
+              className="w-full pl-10 pr-8 py-2 bg-slate-900/90 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                aria-label="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Clean Tier Header Banner */}
+        {!isGlobalFiltering && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60 border border-slate-800/90 rounded-2xl px-5 py-4">
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-bold text-white">
+                  {currentTierMeta.label}
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                  {showAllInTier ? 'Full Division Roster' : 'Top 5 Leaderboard'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                {currentTierMeta.description}
+              </p>
+            </div>
+
+            {currentTierMeta.targetRating && (
+              <div className="text-xs text-slate-300 bg-slate-950/80 border border-slate-800 px-3.5 py-2 rounded-xl shrink-0">
+                Promotion Goal: <strong className="text-emerald-400">{currentTierMeta.targetRating}</strong> &bull; <strong className="text-white">{currentTierMeta.minGames}+</strong> games
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =================================================================== */}
+        {/* ALUMNI HALL OF FAME VIEW OR TOP 5 STUDENT LEADERBOARD               */}
+        {/* =================================================================== */}
+        {!isGlobalFiltering && activeTab === 'alumni' ? (
+          <div className="space-y-6">
+            <div className="space-y-3">
+              {displayedAlumni.map((alum) => (
+                <div
+                  key={alum.rank}
+                  className={`rounded-2xl px-5 py-4 border flex items-center justify-between transition ${
+                    alum.rank === 1
+                      ? 'bg-gradient-to-r from-amber-500/15 via-slate-900 to-slate-900 border-amber-500/40'
+                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-4">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm ${
+                        alum.rank === 1
+                          ? 'bg-amber-400 text-slate-950'
+                          : alum.rank === 2
+                          ? 'bg-slate-300 text-slate-950'
+                          : alum.rank === 3
+                          ? 'bg-amber-700 text-white'
+                          : 'bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      #{alum.rank}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-white text-base">{alum.name}</h4>
+                      <span className="text-xs text-slate-400">SKB FIDE-Rated Graduate</span>
+                    </div>
+                  </div>
+
+                  <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-extrabold text-sm">
+                    {alum.fide} FIDE
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {alumniList.length > 5 && (
+              <div className="flex justify-center">
+                <button
+                  onClick={() => setShowAllInTier(!showAllInTier)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
+                >
+                  {showAllInTier ? 'Show Top 5 Only' : `View All ${alumniList.length} FIDE Alumni`}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Clean Single-Column Top 5 Leaderboard Cards */
+          <section className="space-y-3">
+            {isGlobalFiltering && (
+              <div className="text-xs text-slate-400 px-1">
+                Showing <strong className="text-white">{displayedStudents.length}</strong> matching student{displayedStudents.length === 1 ? '' : 's'}
+              </div>
+            )}
+
+            {displayedStudents.length === 0 ? (
+              <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-10 text-center">
+                <p className="text-slate-300 text-sm font-medium">No students match &ldquo;{searchQuery}&rdquo;.</p>
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="mt-3 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition"
+                >
+                  Clear Search
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-3">
+                  {displayedStudents.map((student) => {
+                    const progress = getStudentProgress(student);
+
+                    return (
+                      <div
+                        key={student.id}
+                        className={`relative overflow-hidden rounded-2xl p-4 sm:p-5 border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                          progress.isReadyToPromote
+                            ? 'bg-gradient-to-r from-amber-500/15 via-emerald-950/50 to-slate-900 border-amber-400/60 shadow-md shadow-amber-500/10'
+                            : student.rank === 1 && !isGlobalFiltering
+                            ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-slate-900 border-amber-500/35'
+                            : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        {/* Golden/Emerald Promoted Corner Ribbon */}
+                        {progress.isReadyToPromote && (
+                          <div className="absolute top-0 right-0 px-3 py-0.5 rounded-bl-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+                            ★ Promoted!
+                          </div>
+                        )}
+
+                        {/* Left: Rank Badge + Name + Handle */}
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
+                              progress.isReadyToPromote || student.rank === 1
+                                ? 'bg-amber-400 text-slate-950 shadow-sm shadow-amber-500/20'
+                                : student.rank === 2
+                                ? 'bg-slate-300 text-slate-950'
+                                : student.rank === 3
+                                ? 'bg-amber-700 text-white'
+                                : 'bg-slate-800 text-slate-300 border border-slate-700'
+                            }`}
+                          >
+                            #{student.rank}
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-base font-bold text-white truncate">
+                                {student.name}
+                              </h3>
+                              {progress.isReadyToPromote && (
+                                <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-gradient-to-r from-amber-400/20 to-emerald-400/20 text-amber-300 border border-amber-400/40">
+                                  Promoted!
+                                </span>
+                              )}
+                              {student.fide && (
+                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                  FIDE {student.fide}
+                                </span>
+                              )}
+                              {isGlobalFiltering && (
+                                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300">
+                                  {TIER_CONFIG[student.tier].shortLabel}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2.5 mt-0.5 text-xs text-slate-400">
+                              <a
+                                href={`https://lichess.org/@/${student.username}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium transition"
+                              >
+                                @{student.username}
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                              <span>&bull;</span>
+                              <span className={progress.needsGames ? 'text-amber-400' : ''}>
+                                {student.games} games
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Middle: Sleek Progress Bar & Status */}
+                        <div className="flex-1 max-w-xs w-full space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            {progress.isReadyToPromote ? (
+                              <span className="font-bold text-amber-300 flex items-center gap-1">
+                                <Sparkles className="w-3 h-3 text-emerald-400" /> Milestone Achieved!
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 truncate">{student.status}</span>
+                            )}
+                            <span className="font-semibold text-slate-300 ml-2">{progress.pct}%</span>
+                          </div>
+                          <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                progress.isReadyToPromote
+                                  ? 'bg-gradient-to-r from-amber-400 to-emerald-400'
+                                  : 'bg-gradient-to-r from-emerald-600 to-emerald-400'
+                              }`}
+                              style={{ width: `${progress.pct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Right: Rating & Direct Feedback Link */}
+                        <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/70 shrink-0">
+                          <div className="text-left sm:text-right">
+                            <div className="text-lg font-extrabold text-white leading-none">
+                              {student.rating}
+                            </div>
+                            <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-1">
+                              Lichess
+                            </div>
+                          </div>
+
+                          {student.feedbackUrl ? (
+                            <a
+                              href={student.feedbackUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/30 hover:border-emerald-400 transition"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>Feedback</span>
+                            </a>
+                          ) : (
+                            <span
+                              aria-disabled="true"
+                              className="inline-flex items-center px-3 py-2 rounded-xl text-xs font-medium bg-slate-950/60 text-slate-500 border border-slate-800/80 select-none"
+                            >
+                              No Doc
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Optional Toggle to View Full Tier Beyond Top 5 */}
+                {!isGlobalFiltering && tierStudents.length > 5 && (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      onClick={() => setShowAllInTier(!showAllInTier)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
+                    >
+                      {showAllInTier
+                        ? 'Show Top 5 Only'
+                        : `Show All ${tierStudents.length} ${currentTierMeta.shortLabel} Students`}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+      </main>
+
+      {/* ===================================================================== */}
+      {/* FOOTER                                                                */}
+      {/* ===================================================================== */}
+      <footer className="border-t border-slate-800/70 bg-slate-900/30 mt-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <Crown className="w-4 h-4 text-amber-400" />
+            <span>
+              <strong className="text-white">SKB</strong> <strong className="text-slate-200">Chess Academy</strong> &bull; Website Developed &amp; Created by Raghav
+            </span>
+          </div>
+          <button
+            onClick={() => setShowScriptModal(true)}
+            className="text-emerald-400 hover:text-emerald-300 underline underline-offset-4 transition"
+          >
+            Google Sheets Live Sync
+          </button>
+        </div>
+      </footer>
+
+      {/* ===================================================================== */}
+      {/* GOOGLE APPS SCRIPT LIVE CONNECTOR MODAL                              */}
+      {/* ===================================================================== */}
+      {showScriptModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowScriptModal(false)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 relative max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowScriptModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition"
+              aria-label="Close modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                $0 Backend &amp; Enquiry Storage
+              </span>
+              <h3 className="text-xl font-bold text-white mt-2">
+                Connect Your Google Sheet for Ratings &amp; Enquiries
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                This single script syncs your live student ratings (<code>doGet</code>) and automatically saves every <strong>Book a Trial</strong> submission into a new <strong>Trial Enquiries</strong> tab in your Google Sheet (<code>doPost</code>).
+              </p>
+            </div>
+
+            <ol className="text-xs text-slate-300 space-y-1.5 list-decimal list-inside bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+              <li>Open your Google Sheet and click <strong>Extensions &rarr; Apps Script</strong>.</li>
+              <li>Delete any placeholder code and paste the snippet below.</li>
+              <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
+              <li>Paste the Web App URL into <code>GOOGLE_SCRIPT_URL</code> in your app, and enable <strong>Tools &rarr; Notification settings</strong> in Google Sheets for instant email alerts!</li>
+            </ol>
+
+            <div className="relative">
+              <button
+                onClick={handleCopyScript}
+                className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition"
+              >
+                {copiedScript ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" /> Copy Script
+                  </>
+                )}
+              </button>
+              <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 overflow-x-auto leading-relaxed font-mono">
+                {APPS_SCRIPT_CODE}
+              </pre>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* BOOK A TRIAL / ASSESSMENT MODAL                                       */}
+      {/* ===================================================================== */}
+      {showTrialModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowTrialModal(false)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowTrialModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition"
+              aria-label="Close modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {trialSubmitted ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mx-auto text-emerald-400">
+                  <Check className="w-6 h-6" />
+                </div>
+                <h3 className="text-xl font-bold text-white">Trial Request Saved!</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Thank you! <strong className="text-white">{trialForm.studentName || 'The student'}</strong>&apos;s enquiry has been logged for Coach Shibin, who will reach out on <strong className="text-emerald-300">{trialForm.phone}</strong>.
+                </p>
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                  <a
+                    href={getWhatsAppShareUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Also Send via WhatsApp</span>
+                  </a>
+                  <button
+                    onClick={() => setShowTrialModal(false)}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                    Free Skill Assessment
+                  </span>
+                  <h3 className="text-xl font-bold text-white mt-2">
+                    Book a Trial Class
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Join SKB Chess Academy&apos;s structured coaching batches from Beginner to FIDE-rated competition.
+                  </p>
+                </div>
+
+                <form onSubmit={handleTrialSubmit} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                      Student Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={trialForm.studentName}
+                      onChange={(e) => setTrialForm({ ...trialForm, studentName: e.target.value })}
+                      placeholder="e.g., Aarav Sharma"
+                      className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        Student Age *
+                      </label>
+                      <input
+                        type="number"
+                        min="4"
+                        max="99"
+                        required
+                        value={trialForm.age}
+                        onChange={(e) => setTrialForm({ ...trialForm, age: e.target.value })}
+                        placeholder="e.g., 10"
+                        className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        Current Level
+                      </label>
+                      <select
+                        value={trialForm.level}
+                        onChange={(e) => setTrialForm({ ...trialForm, level: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500"
+                      >
+                        <option>New to Chess</option>
+                        <option>Beginner (&lt; 1000)</option>
+                        <option>Intermediate (&lt; 1300)</option>
+                        <option>Advanced (&lt; 1600)</option>
+                        <option>Super Advanced (&lt; 1900)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                      Lichess Username <span className="text-slate-500">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={trialForm.lichessHandle}
+                      onChange={(e) => setTrialForm({ ...trialForm, lichessHandle: e.target.value })}
+                      placeholder="e.g., chessplayer123"
+                      className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                      Parent WhatsApp / Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={trialForm.phone}
+                      onChange={(e) => setTrialForm({ ...trialForm, phone: e.target.value })}
+                      placeholder="e.g., +91 98765 43210"
+                      className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmittingTrial}
+                    className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 transition"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{isSubmittingTrial ? 'Saving Enquiry...' : 'Request Free Assessment'}</span>
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
